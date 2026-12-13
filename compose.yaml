@@ -1,16 +1,40 @@
 name: farmabajio-seccion2
 
+x-mongo: &mongo
+  image: mongo:8.0.16
+  healthcheck:
+    test: [CMD, mongosh, --quiet, --eval, 'quit(db.adminCommand({ping: 1}).ok === 1 ? 0 : 1)']
+    interval: 2s
+    timeout: 5s
+    retries: 30
+
+x-replica: &replica
+  <<: *mongo
+  profiles: [replica]
+  command: [mongod, --replSet, rsRecetas, --bind_ip_all]
+
 services:
   mongo:
-    image: mongo:8.0.16
+    <<: *mongo
     volumes:
       - recetas:/data/db
       - ./scripts:/scripts:ro
-    healthcheck:
-      test: [CMD, mongosh, --quiet, --eval, 'quit(db.adminCommand({ping: 1}).ok === 1 ? 0 : 1)']
-      interval: 2s
-      timeout: 5s
-      retries: 30
+  replica1:
+    <<: *replica
+    volumes:
+      - replica1:/data/db
+      - ./scripts:/scripts:ro
+  replica2:
+    <<: *replica
+    volumes:
+      - replica2:/data/db
+  replica3:
+    <<: *replica
+    volumes:
+      - replica3:/data/db
 
 volumes:
   recetas:
+  replica1:
+  replica2:
+  replica3:
