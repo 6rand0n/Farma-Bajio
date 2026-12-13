@@ -1,0 +1,16 @@
+name: farmabajio-seccion2
+
+services:
+  mongo:
+    image: mongo:8.0.16
+    volumes:
+      - recetas:/data/db
+      - ./scripts:/scripts:ro
+    healthcheck:
+      test: [CMD, mongosh, --quiet, --eval, 'quit(db.adminCommand({ping: 1}).ok === 1 ? 0 : 1)']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  recetas:
