@@ -35,4 +35,24 @@ docker compose --profile replica exec -T replica1 mongosh "mongodb://replica1:27
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\3_3-ProbarEleccion.ps1
 ```
 
-Para detener los contenedores, ejecuta `docker compose --profile replica down`.
+## IV. Sharding de ventas
+
+```powershell
+# 4.1 Levantar el servidor de configuración y los dos shards
+docker compose --profile sharding up -d --wait cfg shard1 shard2
+
+# 4.1 Inicializar los tres replica sets del clúster
+docker compose --profile sharding exec -T cfg mongosh --quiet --file /scripts/4_1-IniciarReplicaSets.js
+
+# 4.1 Levantar mongos, registrar los dos shards y mostrar la lista
+docker compose --profile sharding up -d --wait mongos
+docker compose --profile sharding exec -T mongos mongosh --quiet --file /scripts/4_1-RegistrarShards.js
+
+# 4.2 Fragmentar ventas por folio con hash, cargar 50,000 ventas y contar por shard
+docker compose --profile sharding exec -T mongos mongosh --quiet --file /scripts/4_2-CargaDeVentas.js
+
+# 4.3 Consultar ventas por folio y sucursal y mostrar los shards visitados
+docker compose --profile sharding exec -T mongos mongosh --quiet --file /scripts/4_3-ConsultarVentas.js
+```
+
+Para detener los contenedores, ejecuta `docker compose --profile replica --profile sharding down`.

@@ -13,6 +13,10 @@ x-replica: &replica
   profiles: [replica]
   command: [mongod, --replSet, rsRecetas, --bind_ip_all]
 
+x-sharding: &sharding
+  <<: *mongo
+  profiles: [sharding]
+
 services:
   mongo:
     <<: *mongo
@@ -32,9 +36,33 @@ services:
     <<: *replica
     volumes:
       - replica3:/data/db
+  cfg:
+    <<: *sharding
+    command: [mongod, --configsvr, --replSet, rsConfig, --port, '27017', --bind_ip_all]
+    volumes:
+      - config:/data/configdb
+      - ./scripts:/scripts:ro
+  shard1:
+    <<: *sharding
+    command: [mongod, --shardsvr, --replSet, rsShard1, --port, '27017', --bind_ip_all]
+    volumes:
+      - shard1:/data/db
+  shard2:
+    <<: *sharding
+    command: [mongod, --shardsvr, --replSet, rsShard2, --port, '27017', --bind_ip_all]
+    volumes:
+      - shard2:/data/db
+  mongos:
+    <<: *sharding
+    command: [mongos, --configdb, 'rsConfig/cfg:27017', --port, '27017', --bind_ip_all]
+    volumes:
+      - ./scripts:/scripts:ro
 
 volumes:
   recetas:
   replica1:
   replica2:
   replica3:
+  config:
+  shard1:
+  shard2:
